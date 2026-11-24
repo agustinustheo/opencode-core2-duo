@@ -52,15 +52,14 @@ The rule is kept in `/etc/binfmt.d/opencode-qemu.conf`, so it stays after a rest
 
 ## Upgrade OpenCode
 
-The launcher sets `OPENCODE_DISABLE_AUTOUPDATE=1`. Upgrade manually:
+The launcher sets `OPENCODE_DISABLE_AUTOUPDATE=1`. Use these commands instead:
 
 ```bash
-curl -fsSL https://opencode.ai/v2/install | bash
-./install.sh
-opencode service restart
+opencode upgrade
+opencode upgrade 2.3.2
 ```
 
-`install.sh` finds the new native binary and moves it again.
+The command installs the release, runs `install.sh` again, and restarts the service.
 
 ## Remove
 

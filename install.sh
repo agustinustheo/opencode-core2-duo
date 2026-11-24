@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Make the installed OpenCode run through QEMU. Run again after each OpenCode upgrade.
+# Make the installed OpenCode run through QEMU. "opencode upgrade" runs this again.
 # Needs sudo one time, to register the binfmt_misc rule.
 set -euo pipefail
 root=$(dirname "$(readlink -f -- "${BASH_SOURCE[0]}")")
@@ -37,6 +37,7 @@ write_launcher() {
   cat > "$home_bin/opencode" <<LAUNCHER
 #!/bin/sh
 # Installed by opencode-core2-duo. The kernel runs this file through QEMU.
+[ "\$1" = upgrade ] && { shift; exec "$root/upgrade.sh" "\$@"; }
 exec "$real" "\$@"
 LAUNCHER
   chmod +x "$home_bin/opencode"
