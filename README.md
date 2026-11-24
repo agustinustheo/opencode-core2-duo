@@ -61,6 +61,9 @@ opencode upgrade 2.3.2
 
 The command installs the release, runs `install.sh` again, and restarts the service.
 
+The Update button in T3 Code also works. It runs `opencode upgrade --method curl`, and
+`upgrade.sh` ignores `--method`.
+
 ## Remove
 
 ```bash
