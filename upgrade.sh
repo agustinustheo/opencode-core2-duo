@@ -14,6 +14,17 @@ while [[ $# -gt 0 ]]; do
     *) version=${1#v}; shift ;;
   esac
 done
+# On failure, say which step broke as the last line. T3 Code shows the start of
+# the output, which is mostly the download progress bar.
+trap 'echo "opencode upgrade failed (exit $?) at: $BASH_COMMAND" >&2' ERR
+# opencode-server-check.timer restarts the server whenever it does not answer.
+# The upgrade stops the server on purpose for minutes (QEMU is slow), and a
+# restart from the timer breaks "service restart" below. Pause the timer.
+timer=opencode-server-check.timer
+if systemctl --user is-active --quiet "$timer"; then
+  systemctl --user stop "$timer"
+  trap 'systemctl --user start "$timer"' EXIT
+fi
 curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path ${version:+--version "$version"}
 "$root/install.sh"
 "$HOME/.opencode/bin/opencode" service restart

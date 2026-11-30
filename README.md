@@ -50,6 +50,24 @@ Use Ubuntu 24.04 x86-64 or a derivative, with Bash, `apt-get`, `dpkg-deb`, and `
 
 The rule is kept in `/etc/binfmt.d/opencode-qemu.conf`, so it stays after a restart.
 
+## Keep the server running (T3 Code)
+
+T3 Code does not start the OpenCode server. It only connects to
+`http://127.0.0.1:4096`. To start the server at login and keep it running:
+
+```bash
+./install-server.sh
+```
+
+| File | Installed path | Function |
+| --- | --- | --- |
+| `server/opencode-server-ensure` | `~/.local/bin/` | Starts the server if it does not answer, and waits until it answers. |
+| `server/opencode-server.service` | `~/.config/systemd/user/` | Runs the helper at login. |
+| `server/opencode-server-check.service` | `~/.config/systemd/user/` | Starts `opencode-server.service` again if the server does not answer. |
+| `server/opencode-server-check.timer` | `~/.config/systemd/user/` | Starts the check every 2 minutes. |
+
+`opencode upgrade` stops the check timer while it runs, and starts it again at the end.
+
 ## Upgrade OpenCode
 
 The launcher sets `OPENCODE_DISABLE_AUTOUPDATE=1`. Use these commands instead:

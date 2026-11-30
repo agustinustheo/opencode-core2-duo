@@ -1,0 +1,13 @@
+[Unit]
+Description=OpenCode background server (through QEMU), for T3
+Before=t3-provider-refresh.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=%h/.local/bin/opencode-server-ensure
+ExecStop=%h/.opencode/bin/opencode service stop
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target
