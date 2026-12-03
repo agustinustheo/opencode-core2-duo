@@ -1,0 +1,40 @@
+#!/bin/sh
+# Start the OpenCode server again only if it is really down.
+# Under QEMU the server often needs more than 5 seconds to answer while it
+# loads a workspace, so one slow answer is not a fault. A restart breaks the
+# T3 Code connection ("Provider installation changed"), so be careful.
+#
+# Restart when:
+# - no process listens on port 4096, or
+# - the server does not answer for 3 checks in a row (about 6 minutes),
+#   with 30 seconds for each answer.
+port=4096
+count_file="${XDG_RUNTIME_DIR:-/tmp}/opencode-server-check.fails"
+
+restart() {
+  echo "OpenCode server restart: $1"
+  pid=$(pgrep -f 'opencode.ocqemu serve' | head -1)
+  if [ -n "$pid" ]; then
+    # Keep evidence: is the server busy (CPU time grows) or hung (no CPU)?
+    echo "pid $pid cpu-ticks $(awk '{print $14+$15}' /proc/$pid/stat 2>/dev/null)"
+    for t in /proc/$pid/task/*; do
+      echo "thread $(basename $t) state $(awk '{print $3}' $t/stat 2>/dev/null) wchan $(cat $t/wchan 2>/dev/null)"
+    done
+  fi
+  rm -f "$count_file"
+  systemctl --user restart opencode-server.service
+}
+
+if ! ss -Hltn "sport = :$port" | grep -q .; then
+  restart "nothing listens on port $port"
+  exit 0
+fi
+if curl -s -o /dev/null -m 30 "http://127.0.0.1:$port/"; then
+  rm -f "$count_file"
+  exit 0
+fi
+fails=$(( $(cat "$count_file" 2>/dev/null || echo 0) + 1 ))
+echo "$fails" > "$count_file"
+echo "OpenCode server did not answer in 30 s ($fails of 3)"
+[ "$fails" -ge 3 ] && restart "no answer for 3 checks"
+exit 0

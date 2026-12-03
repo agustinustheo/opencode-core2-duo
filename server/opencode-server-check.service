@@ -1,6 +1,6 @@
 [Unit]
-Description=Start the OpenCode server again if it does not answer
+Description=Start the OpenCode server again if it is down or hung
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'curl -s -o /dev/null -m 5 http://127.0.0.1:4096/ || systemctl --user restart opencode-server.service'
+ExecStart=%h/.local/bin/opencode-server-check

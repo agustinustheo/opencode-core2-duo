@@ -62,11 +62,21 @@ T3 Code does not start the OpenCode server. It only connects to
 | File | Installed path | Function |
 | --- | --- | --- |
 | `server/opencode-server-ensure` | `~/.local/bin/` | Starts the server if it does not answer, and waits until it answers. |
-| `server/opencode-server.service` | `~/.config/systemd/user/` | Runs the helper at login. |
-| `server/opencode-server-check.service` | `~/.config/systemd/user/` | Starts `opencode-server.service` again if the server does not answer. |
+| `server/opencode-server-check` | `~/.local/bin/` | Starts `opencode-server.service` again if nothing listens on port 4096, or if the server does not answer for 3 checks in a row. |
+| `server/opencode-server.service` | `~/.config/systemd/user/` | Runs the helper at login. After each start, it tells T3 Code to refresh its providers. |
+| `server/opencode-server-check.service` | `~/.config/systemd/user/` | Runs the check helper. |
 | `server/opencode-server-check.timer` | `~/.config/systemd/user/` | Starts the check every 2 minutes. |
 
 `opencode upgrade` stops the check timer while it runs, and starts it again at the end.
+
+Under QEMU, the server often needs more than 5 seconds to answer while it loads
+a workspace. Thus one slow answer is not a fault. Each restart breaks the T3 Code
+connection, and T3 Code shows "Provider installation changed" until it refreshes.
+The check writes each restart and its cause to the journal:
+
+```bash
+journalctl --user -u opencode-server-check.service | grep restart
+```
 
 ## Upgrade OpenCode
 

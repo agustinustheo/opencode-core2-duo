@@ -6,6 +6,8 @@ Before=t3-provider-refresh.service
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=%h/.local/bin/opencode-server-ensure
+# T3 Code keeps the old server state until a refresh. Tell it after each start.
+ExecStartPost=-/usr/bin/systemctl --user start --no-block t3-provider-refresh.service
 ExecStop=%h/.opencode/bin/opencode service stop
 TimeoutStartSec=300
 
