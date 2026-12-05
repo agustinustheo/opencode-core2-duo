@@ -33,3 +33,13 @@ restarted it. That restart stopped `opencode service restart` in `upgrade.sh`.
 
 - Run `opencode upgrade` in a terminal. The last line shows the step that failed.
 - Make sure that the timer runs again: `systemctl --user is-active opencode-server-check.timer`.
+
+## Update in T3 Code says "could not verify the provider version"
+
+Cause: T3 Code runs `opencode --version` and waits 10 seconds. Through QEMU,
+this command takes approximately 6 seconds. When the system is busy, for
+example during system updates, it takes more than 10 seconds.
+
+`install.sh` now records the version in the launcher. The launcher prints it
+without QEMU, if the size of the binary did not change. `opencode upgrade`
+runs `install.sh`, so the recorded version stays correct.

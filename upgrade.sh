@@ -27,4 +27,12 @@ if systemctl --user is-active --quiet "$timer"; then
 fi
 curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path ${version:+--version "$version"}
 "$root/install.sh"
-"$HOME/.opencode/bin/opencode" service restart
+# Restart through opencode-server.service if install-server.sh installed it.
+# The server then stays in that service, and the service tells T3 Code to
+# refresh its providers.
+if systemctl --user is-enabled --quiet opencode-server.service 2>/dev/null; then
+  "$HOME/.opencode/bin/opencode" service stop
+  systemctl --user restart opencode-server.service
+else
+  "$HOME/.opencode/bin/opencode" service restart
+fi

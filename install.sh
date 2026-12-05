@@ -32,12 +32,25 @@ move_binary() {
   fi
 }
 
+# "opencode --version" through QEMU takes approximately 6 seconds, also when
+# the system is idle. T3 Code waits only 10 seconds for it, so a busy system
+# makes the T3 Code update check fail. Thus the launcher prints the version
+# that this script recorded, if the binary did not change (same size).
 write_launcher() {
+  local version size
+  version=$("$real" --version)
+  size=$(stat -c %s -- "$real")
+  [[ "$version" == "opencode v"* ]] || { echo "Unexpected version output: $version" >&2; exit 1; }
   mkdir -p "$home_bin"
   cat > "$home_bin/opencode" <<LAUNCHER
 #!/bin/sh
-# Installed by opencode-core2-duo. The kernel runs this file through QEMU.
+# Installed by opencode-core2-duo. The kernel runs the binary through QEMU.
 [ "\$1" = upgrade ] && { shift; exec "$root/upgrade.sh" "\$@"; }
+if [ \$# -eq 1 ] && { [ "\$1" = --version ] || [ "\$1" = -v ]; } &&
+  [ "\$(stat -c %s -- "$real" 2>/dev/null)" = "$size" ]; then
+  echo "$version"
+  exit 0
+fi
 exec "$real" "\$@"
 LAUNCHER
   chmod +x "$home_bin/opencode"
@@ -57,7 +70,7 @@ register_rule() {
 }
 
 move_binary
-write_launcher
 register_rule
+write_launcher
 "$home_bin/opencode" --version
 echo 'OpenCode runs through QEMU.'
