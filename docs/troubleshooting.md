@@ -43,3 +43,16 @@ example during system updates, it takes more than 10 seconds.
 `install.sh` now records the version in the launcher. The launcher prints it
 without QEMU, if the size of the binary did not change. `opencode upgrade`
 runs `install.sh`, so the recorded version stays correct.
+
+## Update fails with `This CPU is not supported`
+
+The output shows:
+`OpenCode needs an x86-64 CPU with SSE4.2 and POPCNT`.
+
+Cause: the official installer now examines the CPU flags before it downloads
+OpenCode. A Core 2 Duo does not have these flags, thus the installer stops.
+
+`upgrade.sh` now disables this check before it runs the installer, because
+QEMU supplies these instructions. If the installer changes its check,
+`upgrade.sh` stops with `the CPU check in the official installer changed`.
+Then, update the `cpu_check` text in `upgrade.sh`.

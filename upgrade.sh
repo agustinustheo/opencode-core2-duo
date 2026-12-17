@@ -25,7 +25,15 @@ if systemctl --user is-active --quiet "$timer"; then
   systemctl --user stop "$timer"
   trap 'systemctl --user start "$timer"' EXIT
 fi
-curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path ${version:+--version "$version"}
+# The official installer stops if the CPU has no SSE4.2 or POPCNT. QEMU
+# supplies these instructions, so disable that CPU check.
+installer=$(curl -fsSL https://opencode.ai/v2/install)
+cpu_check='if [ -n "$missing_cpu" ]; then'
+if ! grep -qF -- "$cpu_check" <<<"$installer"; then
+  echo "opencode upgrade failed: the CPU check in the official installer changed. Update upgrade.sh." >&2
+  exit 1
+fi
+bash -s -- --no-modify-path ${version:+--version "$version"} <<<"${installer//"$cpu_check"/if false; then}"
 "$root/install.sh"
 # Restart through opencode-server.service if install-server.sh installed it.
 # The server then stays in that service, and the service tells T3 Code to
